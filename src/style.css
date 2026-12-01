@@ -612,7 +612,9 @@ main {
   background: var(--accent);
 }
 .external-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   font-size: 14px;
   margin-top: 16px;
 }
