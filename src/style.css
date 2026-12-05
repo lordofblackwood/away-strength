@@ -457,7 +457,6 @@ main {
   color: var(--muted);
 }
 .finished > .text-button {
-  min-height: 32px;
   padding-left: 0;
 }
 .timer {
