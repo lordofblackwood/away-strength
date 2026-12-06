@@ -174,6 +174,19 @@ export function entryFor(state, date, id) {
     .find((s) => s.date === date)
     ?.exercises.find((e) => e.exerciseId === id);
 }
+export function previousAttempt(state, date, exerciseId, variant) {
+  let latest = null;
+  for (const session of state.sessions) {
+    if (session.date >= date || (latest && session.date <= latest.date)) continue;
+    const entry = session.exercises.find(
+      (item) => item.exerciseId === exerciseId && item.variant === variant,
+    );
+    if (entry?.actualReps.length && entry.outcome !== "skipped") {
+      latest = { date: session.date, entry };
+    }
+  }
+  return latest;
+}
 export function canEdit(state, date, id) {
   return !state.sessions.some(
     (s) => s.date > date && s.exercises.some((e) => e.exerciseId === id),

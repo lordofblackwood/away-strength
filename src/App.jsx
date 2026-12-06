@@ -12,6 +12,7 @@ import {
   nextLevel,
   maxLevel,
   entryFor,
+  previousAttempt,
   canEdit,
   validateBodyweightState,
 } from "../public/shared/bodyweight.mjs";
@@ -211,7 +212,7 @@ function ExerciseCard({ exercise, index, state, date, onModal, act }) {
     </article>
   );
 }
-function LogModal({ exercise, entry, lane, onSave, onClose }) {
+function LogModal({ exercise, entry, lane, previous, onSave, onClose }) {
   const p = prescription(lane.level, lane.baseReps),
     [reps, setReps] = useState(p.reps);
   return (
@@ -220,6 +221,13 @@ function LogModal({ exercise, entry, lane, onSave, onClose }) {
         Set {(entry?.actualReps.length || 0) + 1} of {p.sets} · target {p.reps}{" "}
         reps
       </p>
+      {previous && (
+        <aside className="previous-attempt" aria-label="Previous workout">
+          <strong>Last time · {previous.entry.variant}</strong>
+          <p><time dateTime={previous.date}>{fmtDate(previous.date)}</time> · {previous.entry.actualReps.join(" + ")} reps</p>
+          {previous.entry.note && <p>{previous.entry.note}</p>}
+        </aside>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -1137,6 +1145,7 @@ export default function App() {
           exercise={exercise}
           entry={entry}
           lane={entry || program.lanes[program.variant]}
+          previous={previousAttempt(tracker.state, date, exercise.id, entry?.variant ?? program.variant)}
           onClose={() => setModal(null)}
           onSave={(reps) => {
             const p = prescription(

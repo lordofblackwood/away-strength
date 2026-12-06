@@ -7,6 +7,7 @@ import {
   maxLevel,
   updateBodyweight,
   entryFor,
+  previousAttempt,
   validateBodyweightState,
 } from "../public/shared/bodyweight.mjs";
 import {
@@ -267,4 +268,25 @@ test("sync transport uploads encrypted bodyweight snapshots and applies correcti
     (await getHistory(code, "bodyweight", { fetcher })).snapshot.events.length,
     0,
   );
+});
+
+test("set logging recalls the latest earlier attempt for the same movement and variation", () => {
+  const attempt = (day, variant, reps, outcome = null, id = "push-up") => ({
+    date: day,
+    exercises: [{ exerciseId: id, variant, actualReps: reps, outcome }],
+  });
+  const partial = attempt("2026-09-04", "Floor", [0]);
+  const state = { sessions: [
+    attempt("2026-09-09", "Floor", [20]),
+    attempt("2026-09-08", "Wall", [10]),
+    partial,
+    attempt("2026-09-02", "Floor", [10]),
+    attempt("2026-09-06", "Floor", [], "skipped"),
+    { date: "2026-09-07", exercises: [] },
+  ] };
+  assert.deepEqual(previousAttempt(state, "2026-09-09", "push-up", "Floor"), {
+    date: partial.date, entry: partial.exercises[0],
+  });
+  assert.equal(previousAttempt(state, "2026-09-02", "push-up", "Floor"), null);
+  assert.equal(previousAttempt(state, "2026-09-09", "air-squat", "Floor"), null);
 });
