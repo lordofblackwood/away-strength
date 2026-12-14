@@ -285,6 +285,12 @@ export function updateBodyweight(state, action, today = localDay()) {
       session.exercises = session.exercises.filter(
         (e) => e.exerciseId !== exercise.id,
       );
+  } else if (action.type === "editSet") {
+    check(!entry.outcome, "Undo the result before correcting a set.");
+    check(integer(action.index, 0, entry.actualReps.length - 1) && entry.actualReps[action.index] === action.original,
+      "This set changed. Reopen it to make a correction.");
+    check(integer(action.reps, 0, 99), "Enter the actual reps, from 0 to 99.");
+    entry.actualReps[action.index] = action.reps;
   } else if (action.type === "log") {
     check(
       !entry.outcome && entry.actualReps.length < p.sets,

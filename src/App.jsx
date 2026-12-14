@@ -159,7 +159,15 @@ function ExerciseCard({ exercise, index, state, date, onModal, act }) {
       </div>
       {recorded.length ? (
         <div className="set-results" aria-label="Recorded sets">
-          {recorded.map((reps, i) => (
+          {recorded.map((reps, i) => editable && !entry.outcome ? (
+            <button
+              key={i}
+              aria-label={`Edit set ${i + 1}, ${reps} reps`}
+              onClick={() => onModal({ kind: "editSet", id: exercise.id, index: i, original: reps })}
+            >
+              Edit set {i + 1}: {reps}
+            </button>
+          ) : (
             <span key={i}>
               <Icon name="check" size={14} /> Set {i + 1}: {reps}
             </span>
@@ -212,13 +220,13 @@ function ExerciseCard({ exercise, index, state, date, onModal, act }) {
     </article>
   );
 }
-function LogModal({ exercise, entry, lane, previous, onSave, onClose }) {
+function LogModal({ exercise, entry, lane, previous, edit, onSave, onClose }) {
   const p = prescription(lane.level, lane.baseReps),
-    [reps, setReps] = useState(p.reps);
+    [reps, setReps] = useState(edit?.original ?? p.reps);
   return (
-    <Modal title={exercise.name} onClose={onClose}>
+    <Modal title={edit ? `Edit set ${edit.index + 1} · ${exercise.name}` : exercise.name} onClose={onClose}>
       <p>
-        Set {(entry?.actualReps.length || 0) + 1} of {p.sets} · target {p.reps}{" "}
+        Set {(edit?.index ?? entry?.actualReps.length ?? 0) + 1} of {p.sets} · target {p.reps}{" "}
         reps
       </p>
       {previous && (
@@ -250,7 +258,7 @@ function LogModal({ exercise, entry, lane, previous, onSave, onClose }) {
         </label>
         <p className="muted">{exercise.cue}</p>
         <button className="primary full" type="submit">
-          Save set
+          {edit ? "Save correction" : "Save set"}
         </button>
       </form>
     </Modal>
@@ -1139,15 +1147,21 @@ export default function App() {
       {timer ? (
         <RestTimer until={timer} onClose={() => setTimer(null)} />
       ) : null}
-      {modal?.kind === "log" ? (
+      {modal?.kind === "log" || modal?.kind === "editSet" ? (
         <LogModal
-          key={`${date}:${exercise.id}`}
+          key={`${date}:${exercise.id}:${modal.kind}:${modal.index ?? ""}`}
+          edit={modal.kind === "editSet" ? modal : null}
           exercise={exercise}
           entry={entry}
           lane={entry || program.lanes[program.variant]}
           previous={previousAttempt(tracker.state, date, exercise.id, entry?.variant ?? program.variant)}
           onClose={() => setModal(null)}
           onSave={(reps) => {
+            if (modal.kind === "editSet") {
+              if (tracker.act({ type: "editSet", date, exerciseId: exercise.id, index: modal.index, original: modal.original, reps }))
+                setModal(null);
+              return;
+            }
             const p = prescription(
               (entry || program.lanes[program.variant]).level,
               (entry || program.lanes[program.variant]).baseReps,

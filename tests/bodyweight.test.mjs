@@ -290,3 +290,16 @@ test("set logging recalls the latest earlier attempt for the same movement and v
   assert.equal(previousAttempt(state, "2026-09-02", "push-up", "Floor"), null);
   assert.equal(previousAttempt(state, "2026-09-09", "air-squat", "Floor"), null);
 });
+
+test("correct an earlier set while preserving later sets and progression", () => {
+  let state = initialBodyweightState();
+  state = act(state, { type: "adjust", level: 3, baseReps: 10, variant: state.programs[exerciseId].variant });
+  for (const reps of [8, 10, 10]) state = act(state, { type: "log", reps });
+  const correction = { type: "editSet", index: 0, original: 8, reps: 10 };
+  const corrected = act(state, correction);
+  assert.deepEqual(entryFor(corrected, date, exerciseId).actualReps, [10, 10, 10]);
+  assert.deepEqual(corrected.programs, state.programs);
+  assert.throws(() => act(corrected, correction), /changed/);
+  assert.throws(() => act(state, { ...correction, reps: 100 }), /actual reps/);
+  assert.throws(() => act(act(corrected, { type: "finish", outcome: "comfortable" }), correction), /Undo the result/);
+});
