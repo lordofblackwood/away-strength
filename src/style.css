@@ -596,6 +596,7 @@ main {
   padding-top: 5px;
 }
 .history-entry .note {
+  white-space: pre-wrap;
   color: var(--muted);
   font-style: italic;
   overflow-wrap: anywhere;
