@@ -429,6 +429,9 @@ main {
   flex-wrap: wrap;
   margin: 10px 0 0;
 }
+.set-results + .card-actions {
+  margin-top: 16px;
+}
 .set-results > button {
   min-height: 44px;
   border: 1px solid currentColor;
