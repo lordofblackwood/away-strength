@@ -106,7 +106,18 @@ function Modal({ title, children, onClose }) {
     </dialog>
   );
 }
-function RestTimer({ until, onClose }) {
+const REST_DEADLINE_KEY = "away-strength:rest-deadline";
+
+function readRestDeadline() {
+  try {
+    const deadline = Number(sessionStorage.getItem(REST_DEADLINE_KEY));
+    return Number.isSafeInteger(deadline) && deadline > Date.now() ? deadline : null;
+  } catch {
+    return null;
+  }
+}
+
+function RestTimer({ until, onExtend, onClose }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 500);
@@ -120,6 +131,9 @@ function RestTimer({ until, onClose }) {
       <strong>
         {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}
       </strong>
+      <button className="text-button" aria-label="Add 30 seconds to rest" onClick={onExtend}>
+        +30 s
+      </button>
       <button
         className="icon-button"
         aria-label="Dismiss rest timer"
@@ -905,7 +919,7 @@ export default function App() {
   );
   const [selectedDate, setSelectedDate] = useState(null),
     [modal, setModal] = useState(null),
-    [timer, setTimer] = useState(null);
+    [timer, setTimer] = useState(readRestDeadline);
   const [online, setOnline] = useState(navigator.onLine),
     [offlineReady, setOfflineReady] = useState(false),
     [install, setInstall] = useState(null),
@@ -914,6 +928,14 @@ export default function App() {
   const date = selectedDate || tracker.today,
     session = tracker.state.sessions.find((s) => s.date === date);
   const done = session?.exercises.filter((e) => e.outcome).length || 0;
+  useEffect(() => {
+    try {
+      if (timer === null) sessionStorage.removeItem(REST_DEADLINE_KEY);
+      else sessionStorage.setItem(REST_DEADLINE_KEY, String(timer));
+    } catch {
+      // The countdown still runs in memory when browser storage is unavailable.
+    }
+  }, [timer]);
   useEffect(() => {
     const hash = () => {
       setView(
@@ -1145,7 +1167,11 @@ export default function App() {
         ))}
       </nav>
       {timer ? (
-        <RestTimer until={timer} onClose={() => setTimer(null)} />
+        <RestTimer
+          until={timer}
+          onExtend={() => setTimer(deadline => Math.max(deadline, Date.now()) + 30_000)}
+          onClose={() => setTimer(null)}
+        />
       ) : null}
       {modal?.kind === "log" || modal?.kind === "editSet" ? (
         <LogModal
