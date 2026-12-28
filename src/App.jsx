@@ -771,6 +771,18 @@ function Sync({ sync, tracker, install, offlineReady }) {
       <section className="panel">
         <h2>Timer & backups</h2>
         <label className="field">
+          Automatic rest timer
+          <select
+            value={tracker.state.autoRest ? "on" : "off"}
+            onChange={(e) =>
+              tracker.act({ type: "autoRest", value: e.target.value === "on" })
+            }
+          >
+            <option value="off">Off</option>
+            <option value="on">Start after each set</option>
+          </select>
+        </label>
+        <label className="field">
           Rest between sets
           <select
             value={tracker.state.restSeconds}
@@ -919,7 +931,7 @@ export default function App() {
   );
   const [selectedDate, setSelectedDate] = useState(null),
     [modal, setModal] = useState(null),
-    [timer, setTimer] = useState(readRestDeadline);
+    [timer, setTimer] = useState(() => tracker.state.autoRest ? readRestDeadline() : null);
   const [online, setOnline] = useState(navigator.onLine),
     [offlineReady, setOfflineReady] = useState(false),
     [install, setInstall] = useState(null),
@@ -927,6 +939,9 @@ export default function App() {
     [restConfirm, setRestConfirm] = useState(false);
   const date = selectedDate || tracker.today,
     session = tracker.state.sessions.find((s) => s.date === date);
+  useEffect(() => {
+    if (!tracker.state.autoRest) setTimer(null);
+  }, [tracker.state.autoRest]);
   const done = session?.exercises.filter((e) => e.outcome).length || 0;
   useEffect(() => {
     try {
@@ -1195,7 +1210,9 @@ export default function App() {
             if (
               tracker.act({ type: "log", date, exerciseId: exercise.id, reps })
             ) {
-              setTimer(Date.now() + tracker.state.restSeconds * 1000);
+              if (tracker.state.autoRest) {
+                setTimer(Date.now() + tracker.state.restSeconds * 1000);
+              }
               setModal(
                 (entry?.actualReps.length || 0) + 1 === p.sets
                   ? { kind: "finish", id: exercise.id }

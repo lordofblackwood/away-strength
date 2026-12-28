@@ -66,6 +66,7 @@ export function initialBodyweightState() {
     version: 1,
     revision: 0,
     restSeconds: 90,
+    autoRest: false,
     programs: Object.fromEntries(
       BODYWEIGHT_EXERCISES.map((e) => [
         e.id,
@@ -85,6 +86,7 @@ export function validateBodyweightState(state) {
     state?.version === 1 &&
       integer(state.revision, 0, Number.MAX_SAFE_INTEGER) &&
       integer(state.restSeconds, 30, 300) &&
+      (state.autoRest === undefined || typeof state.autoRest === "boolean") &&
       Array.isArray(state.sessions) &&
       state.sessions.length <= 10000,
     "This is not a supported Away Strength backup.",
@@ -200,6 +202,11 @@ export function updateBodyweight(state, action, today = localDay()) {
   const next = structuredClone(state),
     date = action.date || today;
   next.revision += 1;
+  if (action.type === "autoRest") {
+    check(typeof action.value === "boolean", "Choose whether to start a rest timer.");
+    next.autoRest = action.value;
+    return next;
+  }
   if (action.type === "restSeconds") {
     check(
       integer(action.value, 30, 300),

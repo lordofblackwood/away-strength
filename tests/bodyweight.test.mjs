@@ -303,3 +303,21 @@ test("correct an earlier set while preserving later sets and progression", () =>
   assert.throws(() => act(state, { ...correction, reps: 100 }), /actual reps/);
   assert.throws(() => act(act(corrected, { type: "finish", outcome: "comfortable" }), correction), /Undo the result/);
 });
+
+test("automatic rest is opt-in and keeps the duration and workout from old backups", () => {
+  const fresh = initialBodyweightState();
+  assert.equal(fresh.autoRest, false);
+  const old = act(fresh, { type: "log", reps: 8 });
+  delete old.autoRest;
+  old.restSeconds = 120;
+  const restored = validateBodyweightState(JSON.parse(JSON.stringify(old)));
+  assert.ok(!restored.autoRest);
+  const enabled = act(restored, { type: "autoRest", value: true });
+  assert.equal(enabled.autoRest, true);
+  const disabled = act(enabled, { type: "autoRest", value: false });
+  assert.equal(disabled.autoRest, false);
+  assert.equal(disabled.restSeconds, 120);
+  assert.deepEqual(disabled.sessions, old.sessions);
+  assert.deepEqual(disabled.programs, old.programs);
+  assert.throws(() => validateBodyweightState({ ...old, autoRest: "false" }));
+});
