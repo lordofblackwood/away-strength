@@ -90,6 +90,7 @@ p + p {
   margin-top: 12px;
 }
 .app {
+  --timer-bottom: calc(88px + env(safe-area-inset-bottom));
   max-width: 640px;
   margin: 0 auto;
 }
@@ -130,6 +131,10 @@ p + p {
 }
 main {
   padding: 5px 16px calc(105px + env(safe-area-inset-bottom));
+}
+main:has(~ .timer) {
+  /* Leave room for the fixed timer, including its wrapped completion message. */
+  padding-bottom: calc(var(--timer-bottom) + 80px);
 }
 .page-heading {
   padding: 0 5px 12px;
@@ -469,7 +474,7 @@ main {
 }
 .timer {
   position: fixed;
-  bottom: calc(88px + env(safe-area-inset-bottom));
+  bottom: var(--timer-bottom);
   left: 50%;
   transform: translateX(-50%);
   z-index: 15;
