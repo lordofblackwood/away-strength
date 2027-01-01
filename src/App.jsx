@@ -503,6 +503,7 @@ function Progress({ state }) {
                   aria-current={i + 1 === lane.level ? "step" : undefined}
                 >
                   {dose(i + 1, lane.baseReps)}
+                  {i + 1 === lane.level && <small className="ladder-current-label">Current</small>}
                 </span>
               ))}
             </div>
@@ -542,16 +543,50 @@ function Progress({ state }) {
     </>
   );
 }
+const monthFormat = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
+const sessionReps = (session) => session.exercises.reduce(
+  (sum, entry) => sum + entry.actualReps.reduce((total, reps) => total + reps, 0), 0,
+);
+
 function History({ state, today, onResume, act }) {
+  const [month, setMonth] = useState("");
   const sessions = [...state.sessions].sort((a, b) =>
     b.date.localeCompare(a.date),
   );
+  const months = [...new Set(sessions.map((s) => s.date.slice(0, 7)))];
+  const selectedMonth = months.includes(month) ? month : "";
+  const visible = sessions.filter((s) => s.date.startsWith(selectedMonth));
+  let trainingDays = 0, restDays = 0, reps = 0;
+  for (const session of visible) {
+    const count = sessionReps(session);
+    if (session.rest) restDays++;
+    if (count > 0) trainingDays++;
+    reps += count;
+  }
   return (
     <>
       <div className="page-heading">
         <h1>Every effort counts.</h1>
         <p>Your actual sets, on the day you did them.</p>
       </div>
+      {sessions.length > 0 && (
+        <section className="panel" aria-label="Training summary">
+          <label className="field">
+            Month
+            <select value={selectedMonth} onChange={(event) => setMonth(event.target.value)}>
+              <option value="">All months</option>
+              {months.map((value) => (
+                <option key={value} value={value}>
+                  {monthFormat.format(new Date(`${value}-01T12:00:00`))}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p role="status">
+            {trainingDays} training {trainingDays === 1 ? "day" : "days"} · {restDays} rest {restDays === 1 ? "day" : "days"} · {reps} {reps === 1 ? "rep" : "reps"}
+          </p>
+        </section>
+      )}
       {!sessions.length ? (
         <div className="panel empty">
           <Icon name="History" size={34} />
@@ -559,14 +594,14 @@ function History({ state, today, onResume, act }) {
           <p>Log a set in Today. It will appear here immediately.</p>
         </div>
       ) : (
-        sessions.map((s) => (
+        visible.map((s) => (
           <section className="panel history-session" key={s.id}>
             <div className="section-heading">
               <h2>{fmtDate(s.date)}</h2>
               <span>
                 {s.rest
                   ? "Rest day"
-                  : `${s.exercises.reduce((sum, e) => sum + e.actualReps.reduce((a, b) => a + b, 0), 0)} reps`}
+                  : `${sessionReps(s)} reps`}
               </span>
             </div>
             {s.rest ? (

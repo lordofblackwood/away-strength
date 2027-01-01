@@ -555,6 +555,11 @@ main:has(~ .timer) {
   color: var(--accent);
   background: #1a2318;
 }
+.ladder-current-label {
+  display: block;
+  font-size: .8rem;
+  font-weight: 600;
+}
 .explanation p {
   margin: 12px 0;
 }
